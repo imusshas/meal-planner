@@ -1,0 +1,159 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  role          Role     @default(USER)
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+
+  // Relations
+  meals    Meal[]
+  sessions Session[]
+  accounts Account[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+model Food {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  calories      Float?
+  protein       Float?
+  fat           Float?
+  carbohydrates Float?
+  fiber         Float?
+  sugar         Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  categoryId       String?
+  category         Category?         @relation(fields: [categoryId], references: [id])
+  foodServingUnits FoodServingUnit[]
+  mealId           String?
+  meal             Meal?             @relation(fields: [mealId], references: [id])
+  mealFoods        MealFood[]
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  foods Food[]
+}
+
+model ServingUnit {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  foodServingUnits FoodServingUnit[]
+  mealFoods        MealFood[]
+}
+
+model FoodServingUnit {
+  id        String   @id @default(cuid())
+  grams     Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  foodId        String
+  food          Food        @relation(fields: [foodId], references: [id])
+  servingUnitId String
+  servingUnit   ServingUnit @relation(fields: [servingUnitId], references: [id])
+}
+
+model Meal {
+  id        String   @id @default(cuid())
+  dateTime  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation
+  food      Food[]
+  userId    String
+  user      User       @relation(fields: [userId], references: [id])
+  mealFoods MealFood[]
+}
+
+model MealFood {
+  id        String   @id @default(cuid())
+  amount    Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  foodId        String
+  food          Food        @relation(fields: [foodId], references: [id])
+  mealId        String
+  meal          Meal        @relation(fields: [mealId], references: [id])
+  servingUnitId String
+  servingUnit   ServingUnit @relation(fields: [servingUnitId], references: [id])
+}
